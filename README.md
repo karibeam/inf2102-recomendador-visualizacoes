@@ -169,7 +169,7 @@ Vega-Lite (`type` faltante, categorias ordenadas) e a leitura do formato da base
 (rankings com empate aninhado, nome da tarefa, template do documento indexado).
 O segundo encaixa o pipeline inteiro com modelos falsos: base → documentos →
 banco vetorial → tradução → busca → recomendação → spec, incluindo a recusa de
-pergunta fora do escopo. Juntos somam 58 verificações.
+pergunta fora do escopo. Juntos somam 56 verificações.
 
 A regra de recusa tem casos de teste próprios, que precisam de API porque
 dependem da classificação feita pelo modelo, em
