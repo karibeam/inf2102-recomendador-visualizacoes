@@ -76,6 +76,12 @@ A tradução decide duas coisas, nesta ordem:
    mais próxima, mesmo sem encaixe perfeito. Uma pergunta sobre dados nunca é
    recusada só porque a base não tem uma tarefa exata para ela.
 
+O efeito colateral da regra 2 é que uma pergunta legítima sobre dados que a base
+não cobre — "como mostro uma rede de conexões entre pessoas?" — **não** é
+recusada: ela recebe a tarefa mais próxima e uma recomendação sem lastro. É a
+limitação mais relevante do protótipo, e está documentada com os casos de teste
+em [`tests/casos_de_recusa.md`](tests/casos_de_recusa.md).
+
 ## Interface
 
 A tela segue as heurísticas de usabilidade de Nielsen, sem enfeites:
@@ -112,8 +118,8 @@ tests/
   teste_unidades.py     testa isoladamente validate_spec.py e os ajudantes de indexar.py
   teste_offline.py      testa o pipeline inteiro sem gastar API
   comum.py              ajudante compartilhado pelos testes (OK/FALHA)
-  comparar_v1_v2.py     compara esta versão com a v1 nas 18 perguntas
-  test_questions.md     perguntas de avaliação + gabarito aproximado
+  comparar_v1_v2.py     compara esta versão com a v1 nas mesmas 17 perguntas
+  casos_de_recusa.md    casos de teste da regra de recusa (RF3), verificados
   resultados_v1.json    respostas da v1, para a comparação
 ```
 
@@ -163,7 +169,11 @@ Vega-Lite (`type` faltante, categorias ordenadas) e a leitura do formato da base
 (rankings com empate aninhado, nome da tarefa, template do documento indexado).
 O segundo encaixa o pipeline inteiro com modelos falsos: base → documentos →
 banco vetorial → tradução → busca → recomendação → spec, incluindo a recusa de
-pergunta fora do escopo.
+pergunta fora do escopo. Juntos somam 124 verificações.
+
+A regra de recusa tem casos de teste próprios, que precisam de API porque
+dependem da classificação feita pelo modelo, em
+[`tests/casos_de_recusa.md`](tests/casos_de_recusa.md).
 
 Para reproduzir o ambiente exato em que foram validados:
 

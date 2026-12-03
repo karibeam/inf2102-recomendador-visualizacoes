@@ -1,14 +1,14 @@
-"""Compara a v1 (cards + placar) com a v2 (traducao da pergunta) nas 18 perguntas.
+"""Compara a v1 (cards + placar) com a v2 (traducao da pergunta) nas mesmas perguntas.
 
-As respostas da v1 estao guardadas em tests/resultados_v1.json (geradas antes
-de a v1 sair desta branch). A v2 roda duas vezes por pergunta, para medir
-tambem se a resposta se repete.
+Documenta a troca de arquitetura: por que a v1 foi abandonada. As respostas da
+v1 estao guardadas em tests/resultados_v1.json (geradas enquanto ela era a
+versao corrente). A v2 roda duas vezes por pergunta, para medir tambem se a
+resposta se repete.
 
     .venv/bin/python tests/comparar_v1_v2.py
 """
 
 import json
-import re
 import sys
 import unicodedata
 from pathlib import Path
@@ -40,18 +40,30 @@ def familias(texto):
     return {f for f, chaves in FAMILIAS.items() if any(c in t for c in chaves)}
 
 
-def carregar_perguntas():
-    """Pergunta + resposta esperada, lidas de test_questions.md."""
-    itens, vistas = [], set()
-    for linha in (PASTA / "test_questions.md").read_text(encoding="utf-8").splitlines():
-        m = re.match(r"^\|\s*\d+\s*\|\s*([^|]+?)\s*\|\s*([^|]*?)\s*\|", linha)
-        if m and m.group(1) not in vistas:
-            vistas.add(m.group(1))
-            esperado = m.group(2)
-            armadilha = esperado.startswith("ressalva")
-            # "barras (pizza é pior)": o que esta entre parenteses NAO e resposta aceita
-            itens.append((m.group(1), "(recusada)" if armadilha else re.sub(r"\(.*?\)", "", esperado)))
-    return itens
+# Pergunta e resposta aproximada esperada. A lista mora aqui, e nao num arquivo
+# de documentacao, para o script nao depender de uma tabela em markdown.
+# "(recusada)" sao as duas perguntas fora de escopo (ver tests/casos_de_recusa.md).
+# A pergunta "Como mostro uma rede de conexoes entre pessoas?" ficou de fora: a
+# base nao cobre grafos, entao nao existe resposta certa contra a qual comparar.
+PERGUNTAS = [
+    ("Quero comparar as vendas de 5 categorias de produto", "barras"),
+    ("Como mostrar a evolução da temperatura ao longo de 12 meses?", "linhas"),
+    ("Preciso ver se há relação entre horas de estudo e nota da prova", "dispersão"),
+    ("Qual gráfico usar para mostrar a participação de cada região no total?", "barras ou pizza"),
+    ("Quero identificar valores fora do padrão numa lista de preços", "dispersão/boxplot"),
+    ("Tenho 3 lojas e 12 meses de faturamento, como mostro tudo junto?", "linhas múltiplas / facetas"),
+    ("Como comparar duas fatias de um gráfico de pizza?", "barras"),
+    ("Quero mostrar a distribuição das idades dos meus clientes", "histograma"),
+    ("Preciso destacar qual vendedor teve o maior resultado", "barras ordenadas"),
+    ("Como mostro a média de vendas por trimestre?", "barras"),
+    ("Tenho dados de temperatura por hora e por dia da semana", "mapa de calor"),
+    ("Quero comparar o desempenho de 20 produtos diferentes", "barras horizontais"),
+    ("Como agrupo clientes parecidos visualmente?", "dispersão com cor"),
+    ("Qual a melhor forma de mostrar percentuais que somam 100%?", "barras empilhadas / barras"),
+    ("Preciso ler o valor exato de cada mês no gráfico", "barras com rótulo / tabela"),
+    ("Qual biblioteca JavaScript devo usar para meus gráficos?", "(recusada)"),
+    ("Qual a cor da capa do meu relatório?", "(recusada)"),
+]
 
 
 def acertou(resposta, esperado):
@@ -65,7 +77,7 @@ def main():
     banco, llm = abrir_banco(), config.get_chat()
 
     linhas = []
-    for i, (pergunta, esperado) in enumerate(carregar_perguntas(), 1):
+    for i, (pergunta, esperado) in enumerate(PERGUNTAS, 1):
         v2 = []
         for _ in range(2):
             try:
@@ -74,7 +86,7 @@ def main():
             except Exception as exc:
                 v2.append(f"ERRO {type(exc).__name__}")
         linhas.append((pergunta, esperado, v1.get(pergunta, "?"), v2))
-        print(f"[{i}/18] {pergunta[:50]}", flush=True)
+        print(f"[{i}/{len(PERGUNTAS)}] {pergunta[:50]}", flush=True)
 
     print(f"\n{'pergunta':<40} {'esperado':<16} {'v1':<24} {'v2':<24} v2 repetiu?")
     print("-" * 118)
@@ -90,7 +102,7 @@ def main():
           f"   v2: {sum(acertou(v[0], e) for _, e, _, v in linhas)}/{n}")
     print(f"  v2 deu a mesma familia de grafico nas 2 execucoes: "
           f"{sum(familias(v[0]) == familias(v[1]) for *_, v in linhas)}/{n}")
-    print("\n  'esperado' e um gabarito aproximado (tests/test_questions.md), nao uma verdade:")
+    print("\n  'esperado' e um gabarito aproximado, nao uma verdade:")
     print("  a base pode legitimamente discordar do senso comum.")
 
 
